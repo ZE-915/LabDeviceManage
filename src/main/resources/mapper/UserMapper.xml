@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.lab.mapper.UserMapper">
+    <resultMap id="BaseResultMap" type="org.example.lab.entity.User">
+        <id column="user_id" property="userId"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="real_name" property="realName"/>
+        <result column="student_no" property="studentNo"/>
+        <result column="role" property="role"/>
+        <result column="phone" property="phone"/>
+        <result column="email" property="email"/>
+        <result column="status" property="status"/>
+        <result column="last_login_time" property="lastLoginTime"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="org.example.lab.entity.User" useGeneratedKeys="true" keyProperty="userId">
+        INSERT INTO user (username, password, real_name, student_no, role, phone, email, status)
+        VALUES (#{username}, #{password}, #{realName}, #{studentNo}, #{role}, #{phone}, #{email}, #{status})
+    </insert>
+
+    <update id="update" parameterType="org.example.lab.entity.User">
+        UPDATE user
+        <set>
+            <if test="username != null">username = #{username},</if>
+            <if test="password != null">password = #{password},</if>
+            <if test="realName != null">real_name = #{realName},</if>
+            <if test="studentNo != null">student_no = #{studentNo},</if>
+            <if test="role != null">role = #{role},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE user_id = #{userId}
+    </update>
+
+    <delete id="deleteById" parameterType="int">
+        DELETE FROM user WHERE user_id = #{userId}
+    </delete>
+
+    <select id="selectById" parameterType="int" resultMap="BaseResultMap">
+        SELECT * FROM user WHERE user_id = #{userId}
+    </select>
+
+    <select id="selectByUsername" parameterType="string" resultMap="BaseResultMap">
+        SELECT * FROM user WHERE username = #{username}
+    </select>
+
+    <select id="selectByStudentNo" parameterType="string" resultMap="BaseResultMap">
+        SELECT * FROM user WHERE student_no = #{studentNo}
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT * FROM user ORDER BY user_id ASC
+    </select>
+
+    <select id="selectByPage" resultMap="BaseResultMap">
+        SELECT * FROM user ORDER BY user_id ASC LIMIT #{start}, #{pageSize}
+    </select>
+
+    <select id="selectCount" resultType="int">
+        SELECT COUNT(*) FROM user
+    </select>
+
+    <update id="updateLastLoginTime">
+        UPDATE user SET last_login_time = NOW() WHERE user_id = #{userId}
+    </update>
+</mapper>

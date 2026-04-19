@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全部借用记录 - 实验室设备借用管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="logo">实验室设备借用管理系统</div>
+    <div class="nav-links">
+        <a href="/">首页</a>
+        <a href="/devices">设备列表</a>
+        <a href="/borrow/apply">借用申请</a>
+        <a href="/borrow/my">我的借用</a>
+        <a href="/history">借用历史</a>
+        <a href="/admin/users">用户管理</a>
+        <a href="/admin/devices">设备管理</a>
+        <a href="/admin/category/list">分类管理</a>
+        <a href="/admin/borrow/pending">借用审核</a>
+        <a href="/admin/borrow/all" class="active">全部借用记录</a>
+    </div>
+    <div class="user-info">
+        <div class="user-dropdown">
+            <span class="user-dropdown-toggle"><span th:text="${user?.realName}"></span>(管理员)</span>
+            <div class="user-dropdown-menu">
+                <a href="/user/profile">个人资料</a>
+                <a href="/logout">退出登录</a>
+            </div>
+        </div>
+    </div>
+</nav>
+<div class="container">
+    <div class="card">
+        <div class="card-title">全部借用记录 <a href="/" class="btn btn-sm" style="float:right;">返回首页</a></div>
+        <table>
+            <thead><tr><th>申请ID</th><th>申请人</th><th>设备名称</th><th>借用开始</th><th>借用结束</th><th>借用天数</th><th>状态</th><th>申请时间</th><th>操作</th></tr></thead>
+            <tbody>
+            <tr th:each="app : ${pageBean.data}">
+                <td th:text="${app.applyId}"></td>
+                <td th:text="${app.realName}"></td>
+                <td th:text="${app.deviceName}"></td>
+                <td th:text="${app.startDate}"></td>
+                <td th:text="${app.endDate}"></td>
+                <td th:text="${app.borrowDays} + '天'"></td>
+                <td>
+                    <span th:if="${app.status == 'pending'}" class="badge badge-warning">待审核</span>
+                    <span th:if="${app.status == 'approved'}" class="badge badge-info">已批准</span>
+                    <span th:if="${app.status == 'rejected'}" class="badge badge-danger">已驳回</span>
+                    <span th:if="${app.status == 'borrowed'}" class="badge badge-info">借用中</span>
+                    <span th:if="${app.status == 'returned'}" class="badge badge-success">已归还</span>
+                    <span th:if="${app.status == 'cancelled'}" class="badge badge-default">已取消</span>
+                </td>
+                <td th:text="${#temporals.format(app.applyDate, 'yyyy-MM-dd HH:mm')}"></td>
+                <td>
+                    <a th:href="@{/borrow/detail/{id}(id=${app.applyId})}" class="btn btn-sm">详情</a>
+                    <button th:if="${app.status == 'approved'}" class="btn btn-sm btn-success" th:onclick="'confirmBorrow(' + ${app.applyId} + ')'">确认借出</button>
+                    <button th:if="${app.status == 'borrowed'}" class="btn btn-sm btn-warning" th:onclick="'showReturnModal(' + ${app.applyId} + ')'">确认归还</button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <div class="pagination">
+            <a th:if="${pageBean.page > 1}" th:href="@{/admin/borrow/all(page=${pageBean.page - 1})}">上一页</a>
+            <span class="disabled" th:if="${pageBean.page <= 1}">上一页</span>
+            <span th:text="'第 ' + ${pageBean.page} + ' / ' + ${pageBean.totalPages} + ' 页'"></span>
+            <span th:text="'共 ' + ${pageBean.total} + ' 条'"></span>
+            <a th:if="${pageBean.page < pageBean.totalPages}" th:href="@{/admin/borrow/all(page=${pageBean.page + 1})}">下一页</a>
+            <span class="disabled" th:if="${pageBean.page >= pageBean.totalPages}">下一页</span>
+        </div>
+    </div>
+</div>
+<div id="returnModal" class="modal-overlay">
+    <div class="modal">
+        <div class="modal-title">确认归还</div>
+        <input type="hidden" id="returnApplyId">
+        <div class="form-group"><label>归还备注 <span class="required">*</span></label><textarea id="returnNote" class="form-control" rows="3" placeholder="请填写归还备注（如：设备完好/有轻微磨损）"></textarea></div>
+        <div class="modal-footer"><button class="btn" onclick="hideModal('returnModal')">取消</button> <button class="btn btn-success" onclick="doReturn()">确认归还</button></div>
+    </div>
+</div>
+<script src="/js/common.js"></script>
+<script>
+    function confirmBorrow(id){if(!confirm('确认该设备已借出？'))return;ajaxPostForm('/admin/borrow/confirmBorrow','applyId='+id,function(r){if(r.code===200)location.reload();else alert(r.message);});}
+    function showReturnModal(id){document.getElementById('returnApplyId').value=id;document.getElementById('returnNote').value='';showModal('returnModal');}
+    function doReturn(){var id=document.getElementById('returnApplyId').value;var note=document.getElementById('returnNote').value.trim();if(!note){alert('归还备注不能为空');return;}ajaxPostForm('/admin/borrow/confirmReturn','applyId='+id+'&returnNote='+encodeURIComponent(note),function(r){if(r.code===200){hideModal('returnModal');location.reload();}else{alert(r.message);}});}
+</script>
+</body>
+</html>

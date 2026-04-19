@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>借用申请 - 实验室设备借用管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="logo">实验室设备借用管理系统</div>
+    <div class="nav-links">
+        <a href="/">首页</a>
+        <a href="/devices">设备列表</a>
+        <a href="/borrow/apply" class="active">借用申请</a>
+        <a href="/borrow/my">我的借用</a>
+        <a href="/history">借用历史</a>
+        <th:block th:if="${user != null and user.role == 'admin'}">
+            <a href="/admin/users">用户管理</a>
+            <a href="/admin/devices">设备管理</a>
+            <a href="/admin/category/list">分类管理</a>
+            <a href="/admin/borrow/pending">借用审核</a>
+            <a href="/admin/borrow/all">全部借用记录</a>
+        </th:block>
+    </div>
+    <div class="user-info">
+        <div class="user-dropdown">
+            <span class="user-dropdown-toggle"><span th:text="${user?.realName}"></span><span th:text="${user?.role == 'admin'} ? '(管理员)' : ''"></span></span>
+            <div class="user-dropdown-menu">
+                <a href="/user/profile">个人资料</a>
+                <a href="/logout">退出登录</a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="card">
+        <div class="card-title">借用申请</div>
+        <div id="msg" class="alert" style="display:none;"></div>
+        <div class="form-group">
+            <label>选择设备 <span class="required">*</span></label>
+            <select id="deviceId" class="form-control" onchange="onDeviceChange()">
+                <option value="">请选择设备</option>
+                <th:block th:each="d : ${devices}">
+                    <option th:value="${d.deviceId}" th:text="${d.deviceName} + ' (' + ${d.deviceModel} + ')'" th:selected="${selectedDevice != null and d.deviceId == selectedDevice.deviceId}"></option>
+                </th:block>
+            </select>
+        </div>
+        <div id="deviceInfo" style="display:none;" class="alert alert-info mb-16"></div>
+        <div class="form-group">
+            <label>借用开始日期 <span class="required">*</span></label>
+            <input type="date" id="startDate" class="form-control" onchange="calcDays()">
+        </div>
+        <div class="form-group">
+            <label>借用结束日期 <span class="required">*</span></label>
+            <input type="date" id="endDate" class="form-control" onchange="calcDays()">
+        </div>
+        <div id="daysInfo" class="alert alert-info" style="display:none;"></div>
+        <div class="form-group">
+            <label>借用用途类型 <span class="required">*</span></label>
+            <select id="purposeType" class="form-control" onchange="onPurposeTypeChange()">
+                <option value="">请选择用途类型</option>
+                <option value="course">课程实验</option>
+                <option value="competition">竞赛</option>
+                <option value="research">科研</option>
+                <option value="other">其他</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>借用用途说明 <span id="purposeNoteRequired" style="display:none;" class="required">*</span></label>
+            <textarea id="purposeNote" class="form-control" rows="4" placeholder="请详细说明借用用途，不超过500字（用途类型为'其他'时必填）"></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="submitApply()">提交申请</button>
+        <a href="/borrow/my" class="btn" style="margin-left:8px;">我的借用</a>
+    </div>
+</div>
+<script src="/js/common.js"></script>
+<script th:inline="javascript">
+    var devices = /*[[${devices}]]*/ [];
+    var selectedDeviceId = /*[[${selectedDevice?.deviceId}]]*/ null;
+
+    function onDeviceChange() {
+        var deviceId = document.getElementById('deviceId').value;
+        var infoDiv = document.getElementById('deviceInfo');
+        if (deviceId) {
+            var device = devices.find(function(d) { return d.deviceId == deviceId; });
+            if (device) {
+                infoDiv.innerHTML = '设备: ' + device.deviceName + ' | 型号: ' + device.deviceModel +
+                    ' | 位置: ' + device.location + ' | 最长借用: ' + device.maxBorrowDays + '天';
+                infoDiv.style.display = 'block';
+            }
+        } else {
+            infoDiv.style.display = 'none';
+        }
+    }
+
+    function onPurposeTypeChange() {
+        var purposeType = document.getElementById('purposeType').value;
+        var requiredSpan = document.getElementById('purposeNoteRequired');
+        if (purposeType === 'other') {
+            requiredSpan.style.display = 'inline';
+        } else {
+            requiredSpan.style.display = 'none';
+        }
+    }
+
+    function calcDays() {
+        var start = document.getElementById('startDate').value;
+        var end = document.getElementById('endDate').value;
+        var infoDiv = document.getElementById('daysInfo');
+        if (start && end) {
+            var startDate = new Date(start);
+            var endDate = new Date(end);
+            var days = Math.floor((endDate - startDate) / 86400000) + 1;
+            if (days > 0) {
+                infoDiv.innerHTML = '借用天数: ' + days + '天';
+                infoDiv.className = 'alert alert-info mb-16';
+                var deviceId = document.getElementById('deviceId').value;
+                if (deviceId) {
+                    var device = devices.find(function(d) { return d.deviceId == deviceId; });
+                    if (device && days > device.maxBorrowDays) {
+                        infoDiv.innerHTML += ' <span style="color:#ff4d4f;">（超过最长借用天数' + device.maxBorrowDays + '天）</span>';
+                        infoDiv.className = 'alert alert-error mb-16';
+                    }
+                }
+                infoDiv.style.display = 'block';
+            } else {
+                infoDiv.innerHTML = '结束日期必须晚于或等于开始日期';
+                infoDiv.className = 'alert alert-error mb-16';
+                infoDiv.style.display = 'block';
+            }
+        } else {
+            infoDiv.style.display = 'none';
+        }
+    }
+
+    function submitApply() {
+        var data = {
+            deviceId: parseInt(document.getElementById('deviceId').value),
+            startDate: document.getElementById('startDate').value,
+            endDate: document.getElementById('endDate').value,
+            purposeType: document.getElementById('purposeType').value,
+            purposeNote: document.getElementById('purposeNote').value.trim()
+        };
+        if (!data.deviceId) { showMsg('请选择设备'); return; }
+        if (!data.startDate) { showMsg('请选择借用开始日期'); return; }
+        if (!data.endDate) { showMsg('请选择借用结束日期'); return; }
+        if (!data.purposeType) { showMsg('请选择借用用途类型'); return; }
+        if (data.purposeType === 'other' && !data.purposeNote) { showMsg('用途类型为"其他"时，用途说明为必填项'); return; }
+        ajaxPost('/borrow/apply', data, function(res) {
+            if (res.code === 200) {
+                alert('申请提交成功！');
+                window.location.href = '/borrow/my';
+            } else {
+                showMsg(res.message);
+            }
+        });
+    }
+
+    function showMsg(msg) {
+        var el = document.getElementById('msg');
+        el.textContent = msg;
+        el.className = 'alert alert-error';
+        el.style.display = 'block';
+        setTimeout(function() { el.style.display = 'none'; }, 3000);
+    }
+
+    if (selectedDeviceId) {
+        onDeviceChange();
+    }
+</script>
+</body>
+</html>

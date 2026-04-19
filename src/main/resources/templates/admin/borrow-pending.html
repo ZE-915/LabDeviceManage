@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>借用审核 - 实验室设备借用管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="logo">实验室设备借用管理系统</div>
+    <div class="nav-links">
+        <a href="/">首页</a>
+        <a href="/devices">设备列表</a>
+        <a href="/borrow/apply">借用申请</a>
+        <a href="/borrow/my">我的借用</a>
+        <a href="/history">借用历史</a>
+        <a href="/admin/users">用户管理</a>
+        <a href="/admin/devices">设备管理</a>
+        <a href="/admin/category/list">分类管理</a>
+        <a href="/admin/borrow/pending" class="active">借用审核</a>
+        <a href="/admin/borrow/all">全部借用记录</a>
+    </div>
+    <div class="user-info">
+        <div class="user-dropdown">
+            <span class="user-dropdown-toggle"><span th:text="${user?.realName}"></span>(管理员)</span>
+            <div class="user-dropdown-menu">
+                <a href="/user/profile">个人资料</a>
+                <a href="/logout">退出登录</a>
+            </div>
+        </div>
+    </div>
+</nav>
+<div class="container">
+    <div class="card">
+        <div class="card-title">待审核借用申请</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>申请人</th>
+                    <th>设备名称</th>
+                    <th>借用日期</th>
+                    <th>天数</th>
+                    <th>用途</th>
+                    <th>申请时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+            <tr th:each="app : ${pageBean.data}">
+                <td th:text="${app.realName}"></td>
+                <td th:text="${app.deviceName}"></td>
+                <td th:text="|${app.startDate} ~ ${app.endDate}|"></td>
+                <td th:text="|${app.borrowDays}天|"></td>
+                <td>
+                    <span th:if="${app.purposeType == 'course'}">课程实验</span>
+                    <span th:if="${app.purposeType == 'competition'}">竞赛</span>
+                    <span th:if="${app.purposeType == 'research'}">科研</span>
+                    <span th:if="${app.purposeType == 'other'}">其他</span>
+                </td>
+                <td th:text="${#temporals.format(app.applyDate, 'MM-dd HH:mm')}"></td>
+                <td>
+                    <button class="btn btn-sm btn-success" th:onclick="'approveApply(' + ${app.applyId} + ')'">批准</button>
+                    <button class="btn btn-sm btn-danger" th:onclick="'showRejectModal(' + ${app.applyId} + ')'">驳回</button>
+                    <a th:href="@{/borrow/detail/{id}(id=${app.applyId})}" class="btn btn-sm">详情</a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <div class="pagination">
+            <a th:if="${pageBean.page > 1}" th:href="@{/admin/borrow/pending(page=${pageBean.page - 1})}">上一页</a>
+            <span class="disabled" th:if="${pageBean.page <= 1}">上一页</span>
+            <span th:text="'第 ' + ${pageBean.page} + ' / ' + ${pageBean.totalPages} + ' 页'"></span>
+            <span th:text="'共 ' + ${pageBean.total} + ' 条'"></span>
+            <a th:if="${pageBean.page < pageBean.totalPages}" th:href="@{/admin/borrow/pending(page=${pageBean.page + 1})}">下一页</a>
+            <span class="disabled" th:if="${pageBean.page >= pageBean.totalPages}">下一页</span>
+        </div>
+    </div>
+</div>
+<div id="rejectModal" class="modal-overlay">
+    <div class="modal">
+        <div class="modal-title">驳回申请</div>
+        <input type="hidden" id="rejectApplyId">
+        <div class="form-group"><label>驳回原因 <span class="required">*</span></label><textarea id="rejectNote" class="form-control" rows="3" placeholder="请输入驳回原因"></textarea></div>
+        <div class="modal-footer"><button class="btn" onclick="hideModal('rejectModal')">取消</button> <button class="btn btn-danger" onclick="doReject()">确认驳回</button></div>
+    </div>
+</div>
+<script src="/js/common.js"></script>
+<script>
+    function approveApply(id){if(!confirm('确定批准该申请？'))return;ajaxPostForm('/admin/borrow/approve','applyId='+id,function(r){if(r.code===200)location.reload();else alert(r.message);});}
+    function showRejectModal(id){document.getElementById('rejectApplyId').value=id;document.getElementById('rejectNote').value='';showModal('rejectModal');}
+    function doReject(){var id=document.getElementById('rejectApplyId').value;var note=document.getElementById('rejectNote').value.trim();if(!note){alert('请输入驳回原因');return;}ajaxPostForm('/admin/borrow/reject','applyId='+id+'&auditNote='+encodeURIComponent(note),function(r){if(r.code===200){hideModal('rejectModal');location.reload();}else{alert(r.message);}});}
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>设备管理 - 实验室设备借用管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="logo">实验室设备借用管理系统</div>
+    <div class="nav-links">
+        <a href="/">首页</a>
+        <a href="/devices">设备列表</a>
+        <a href="/borrow/apply">借用申请</a>
+        <a href="/borrow/my">我的借用</a>
+        <a href="/history">借用历史</a>
+        <a href="/admin/users">用户管理</a>
+        <a href="/admin/devices" class="active">设备管理</a>
+        <a href="/admin/category/list">分类管理</a>
+        <a href="/admin/borrow/pending">借用审核</a>
+        <a href="/admin/borrow/all">全部借用记录</a>
+    </div>
+    <div class="user-info">
+        <div class="user-dropdown">
+            <span class="user-dropdown-toggle"><span th:text="${user?.realName}"></span>(管理员)</span>
+            <div class="user-dropdown-menu">
+                <a href="/user/profile">个人资料</a>
+                <a href="/logout">退出登录</a>
+            </div>
+        </div>
+    </div>
+</nav>
+<div class="container">
+    <div class="card">
+        <div class="card-title">设备管理 <a href="/admin/device/add" class="btn btn-primary btn-sm" style="float:right;">添加设备</a></div>
+        <table>
+            <thead><tr><th>ID</th><th>设备名称</th><th>设备型号</th><th>分类</th><th>位置</th><th>状态</th><th>最长借用</th><th>操作</th></tr></thead>
+            <tbody>
+            <tr th:each="d : ${pageBean.data}">
+                <td th:text="${d.deviceId}"></td>
+                <td th:text="${d.deviceName}"></td>
+                <td th:text="${d.deviceModel}"></td>
+                <td th:text="${d.categoryName}"></td>
+                <td th:text="${d.location}"></td>
+                <td>
+                    <span th:if="${d.status == 'available'}" class="badge badge-success">可用</span>
+                    <span th:if="${d.status == 'borrowed'}" class="badge badge-warning">借用中</span>
+                    <span th:if="${d.status == 'maintenance'}" class="badge badge-danger">维护中</span>
+                    <span th:if="${d.status == 'retired'}" class="badge badge-default">已退役</span>
+                </td>
+                <td th:text="${d.maxBorrowDays} + '天'"></td>
+                <td>
+                    <a th:href="@{/admin/device/edit/{id}(id=${d.deviceId})}" class="btn btn-sm">编辑</a>
+                    <button class="btn btn-sm btn-danger" th:onclick="'deleteDevice(' + ${d.deviceId} + ')'">删除</button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <div class="pagination">
+            <a th:if="${pageBean.page > 1}" th:href="@{/admin/devices(page=${pageBean.page - 1})}">上一页</a>
+            <span class="disabled" th:if="${pageBean.page <= 1}">上一页</span>
+            <span th:text="'第 ' + ${pageBean.page} + ' / ' + ${pageBean.totalPages} + ' 页'"></span>
+            <span th:text="'共 ' + ${pageBean.total} + ' 条'"></span>
+            <a th:if="${pageBean.page < pageBean.totalPages}" th:href="@{/admin/devices(page=${pageBean.page + 1})}">下一页</a>
+            <span class="disabled" th:if="${pageBean.page >= pageBean.totalPages}">下一页</span>
+        </div>
+    </div>
+</div>
+<script src="/js/common.js"></script>
+<script>
+    function deleteDevice(id){if(!confirm('确定删除该设备？'))return;ajaxPostForm('/admin/device/delete','deviceId='+id,function(r){if(r.code===200)location.reload();else alert(r.message);});}
+</script>
+</body>
+</html>

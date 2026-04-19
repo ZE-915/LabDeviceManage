@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的借用 - 实验室设备借用管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="logo">实验室设备借用管理系统</div>
+    <div class="nav-links">
+        <a href="/">首页</a>
+        <a href="/devices">设备列表</a>
+        <a href="/borrow/apply">借用申请</a>
+        <a href="/borrow/my" class="active">我的借用</a>
+        <a href="/history">借用历史</a>
+        <th:block th:if="${user != null and user.role == 'admin'}">
+            <a href="/admin/users">用户管理</a>
+            <a href="/admin/devices">设备管理</a>
+            <a href="/admin/category/list">分类管理</a>
+            <a href="/admin/borrow/pending">借用审核</a>
+            <a href="/admin/borrow/all">全部借用记录</a>
+        </th:block>
+    </div>
+    <div class="user-info">
+        <div class="user-dropdown">
+            <span class="user-dropdown-toggle"><span th:text="${user?.realName}"></span><span th:text="${user?.role == 'admin'} ? '(管理员)' : ''"></span></span>
+            <div class="user-dropdown-menu">
+                <a href="/user/profile">个人资料</a>
+                <a href="/logout">退出登录</a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="card">
+        <div class="card-title">我的借用申请</div>
+        <table>
+            <thead>
+            <tr>
+                <th>申请ID</th>
+                <th>设备名称</th>
+                <th>借用开始</th>
+                <th>借用结束</th>
+                <th>借用天数</th>
+                <th>用途类型</th>
+                <th>状态</th>
+                <th>申请时间</th>
+                <th>操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="app : ${pageBean.data}">
+                <td th:text="${app.applyId}"></td>
+                <td th:text="${app.deviceName}"></td>
+                <td th:text="${app.startDate}"></td>
+                <td th:text="${app.endDate}"></td>
+                <td th:text="${app.borrowDays} + '天'"></td>
+                <td>
+                    <span th:if="${app.purposeType == 'course'}">课程实验</span>
+                    <span th:if="${app.purposeType == 'competition'}">竞赛</span>
+                    <span th:if="${app.purposeType == 'research'}">科研</span>
+                    <span th:if="${app.purposeType == 'other'}">其他</span>
+                </td>
+                <td>
+                    <span th:if="${app.status == 'pending'}" class="badge badge-warning">待审核</span>
+                    <span th:if="${app.status == 'approved'}" class="badge badge-info">已批准</span>
+                    <span th:if="${app.status == 'rejected'}" class="badge badge-danger">已驳回</span>
+                    <span th:if="${app.status == 'borrowed'}" class="badge badge-info">借用中</span>
+                    <span th:if="${app.status == 'returned'}" class="badge badge-success">已归还</span>
+                    <span th:if="${app.status == 'cancelled'}" class="badge badge-default">已取消</span>
+                </td>
+                <td th:text="${#temporals.format(app.applyDate, 'yyyy-MM-dd HH:mm')}"></td>
+                <td>
+                    <a th:href="@{/borrow/detail/{id}(id=${app.applyId})}" class="btn btn-sm">详情</a>
+                    <button th:if="${app.status == 'pending'}" class="btn btn-sm btn-danger" th:onclick="'cancelApply(' + ${app.applyId} + ')'">取消</button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <div class="pagination">
+            <a th:if="${pageBean.page > 1}" th:href="@{/borrow/my(page=${pageBean.page - 1})}">上一页</a>
+            <span class="disabled" th:if="${pageBean.page <= 1}">上一页</span>
+            <span th:text="'第 ' + ${pageBean.page} + ' / ' + ${pageBean.totalPages} + ' 页'"></span>
+            <span th:text="'共 ' + ${pageBean.total} + ' 条'"></span>
+            <a th:if="${pageBean.page < pageBean.totalPages}" th:href="@{/borrow/my(page=${pageBean.page + 1})}">下一页</a>
+            <span class="disabled" th:if="${pageBean.page >= pageBean.totalPages}">下一页</span>
+        </div>
+    </div>
+</div>
+<script src="/js/common.js"></script>
+<script>
+    function cancelApply(applyId) {
+        if (!confirm('确定要取消该申请吗？')) return;
+        ajaxPostForm('/borrow/cancel', 'applyId=' + applyId, function(res) {
+            if (res.code === 200) {
+                window.location.reload();
+            } else {
+                alert(res.message);
+            }
+        });
+    }
+</script>
+</body>
+</html>

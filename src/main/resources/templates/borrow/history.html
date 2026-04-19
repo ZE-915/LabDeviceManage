@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>借用历史 - 实验室设备借用管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="logo">实验室设备借用管理系统</div>
+    <div class="nav-links">
+        <a href="/">首页</a>
+        <a href="/devices">设备列表</a>
+        <a href="/borrow/apply">借用申请</a>
+        <a href="/borrow/my">我的借用</a>
+        <a href="/history" class="active">借用历史</a>
+        <th:block th:if="${user != null and user.role == 'admin'}">
+            <a href="/admin/users">用户管理</a>
+            <a href="/admin/devices">设备管理</a>
+            <a href="/admin/category/list">分类管理</a>
+            <a href="/admin/borrow/pending">借用审核</a>
+            <a href="/admin/borrow/all">全部借用记录</a>
+        </th:block>
+    </div>
+    <div class="user-info">
+        <div class="user-dropdown">
+            <span class="user-dropdown-toggle"><span th:text="${user?.realName}"></span><span th:text="${user?.role == 'admin'} ? '(管理员)' : ''"></span></span>
+            <div class="user-dropdown-menu">
+                <a href="/user/profile">个人资料</a>
+                <a href="/logout">退出登录</a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="card">
+        <div class="card-title">借用历史</div>
+        <table>
+            <thead>
+            <tr>
+                <th>申请ID</th>
+                <th>申请人</th>
+                <th>设备名称</th>
+                <th>计划开始</th>
+                <th>计划结束</th>
+                <th>借用天数</th>
+                <th>实际借出</th>
+                <th>实际归还</th>
+                <th>状态</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="h : ${pageBean.data}">
+                <td th:text="${h.applyId}"></td>
+                <td th:text="${h.realName}"></td>
+                <td th:text="${h.deviceName}"></td>
+                <td th:text="${h.startDate}"></td>
+                <td th:text="${h.endDate}"></td>
+                <td th:text="${h.borrowDays} + '天'"></td>
+                <td th:text="${h.actualBorrowTime != null} ? ${#temporals.format(h.actualBorrowTime, 'yyyy-MM-dd HH:mm')} : '-'"></td>
+                <td th:text="${h.actualReturnTime != null} ? ${#temporals.format(h.actualReturnTime, 'yyyy-MM-dd HH:mm')} : '-'"></td>
+                <td>
+                    <span th:if="${h.status == 'pending'}" class="badge badge-warning">待审核</span>
+                    <span th:if="${h.status == 'approved'}" class="badge badge-info">已批准</span>
+                    <span th:if="${h.status == 'rejected'}" class="badge badge-danger">已驳回</span>
+                    <span th:if="${h.status == 'borrowed'}" class="badge badge-info">借用中</span>
+                    <span th:if="${h.status == 'returned'}" class="badge badge-success">已归还</span>
+                    <span th:if="${h.status == 'cancelled'}" class="badge badge-default">已取消</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <div class="pagination">
+            <a th:if="${pageBean.page > 1}" th:href="@{/history(page=${pageBean.page - 1})}">上一页</a>
+            <span class="disabled" th:if="${pageBean.page <= 1}">上一页</span>
+            <span th:text="'第 ' + ${pageBean.page} + ' / ' + ${pageBean.totalPages} + ' 页'"></span>
+            <span th:text="'共 ' + ${pageBean.total} + ' 条'"></span>
+            <a th:if="${pageBean.page < pageBean.totalPages}" th:href="@{/history(page=${pageBean.page + 1})}">下一页</a>
+            <span class="disabled" th:if="${pageBean.page >= pageBean.totalPages}">下一页</span>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - 实验室设备借用管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="login-container">
+    <div class="login-card">
+        <h2>实验室设备借用管理系统</h2>
+        <div id="errorMsg" class="alert alert-error" style="display:none;"></div>
+        <div class="form-group">
+            <label>用户名</label>
+            <input type="text" id="username" class="form-control" placeholder="请输入用户名">
+        </div>
+        <div class="form-group">
+            <label>密码</label>
+            <input type="password" id="password" class="form-control" placeholder="请输入密码">
+        </div>
+        <button class="btn btn-primary" onclick="doLogin()">登 录</button>
+        <div class="links">
+            还没有账号？<a href="/register">立即注册</a>
+        </div>
+    </div>
+</div>
+<script src="/js/common.js"></script>
+<script>
+    document.getElementById('password').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') doLogin();
+    });
+
+    function doLogin() {
+        var username = document.getElementById('username').value.trim();
+        var password = document.getElementById('password').value.trim();
+        if (!username) { showError('请输入用户名'); return; }
+        if (!password) { showError('请输入密码'); return; }
+        ajaxPostForm('/user/login', 'username=' + encodeURIComponent(username) + '&password=' + encodeURIComponent(password), function(res) {
+            if (res.code === 200) {
+                window.location.href = '/';
+            } else {
+                showError(res.message);
+            }
+        });
+    }
+
+    function showError(msg) {
+        var el = document.getElementById('errorMsg');
+        el.textContent = msg;
+        el.style.display = 'block';
+        setTimeout(function() { el.style.display = 'none'; }, 3000);
+    }
+</script>
+</body>
+</html>

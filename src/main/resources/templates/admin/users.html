@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户管理 - 实验室设备借用管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="logo">实验室设备借用管理系统</div>
+    <div class="nav-links">
+        <a href="/">首页</a>
+        <a href="/devices">设备列表</a>
+        <a href="/borrow/apply">借用申请</a>
+        <a href="/borrow/my">我的借用</a>
+        <a href="/history">借用历史</a>
+        <a href="/admin/users" class="active">用户管理</a>
+        <a href="/admin/devices">设备管理</a>
+        <a href="/admin/category/list">分类管理</a>
+        <a href="/admin/borrow/pending">借用审核</a>
+        <a href="/admin/borrow/all">全部借用记录</a>
+    </div>
+    <div class="user-info">
+        <div class="user-dropdown">
+            <span class="user-dropdown-toggle"><span th:text="${user?.realName}"></span>(管理员)</span>
+            <div class="user-dropdown-menu">
+                <a href="/user/profile">个人资料</a>
+                <a href="/logout">退出登录</a>
+            </div>
+        </div>
+    </div>
+</nav>
+<div class="container">
+    <div class="card">
+        <div class="card-title">用户管理</div>
+        <table>
+            <thead><tr><th>ID</th><th>用户名</th><th>真实姓名</th><th>学号/工号</th><th>角色</th><th>手机号</th><th>邮箱</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+            <tr th:each="u : ${pageBean.data}">
+                <td th:text="${u.userId}"></td>
+                <td th:text="${u.username}"></td>
+                <td th:text="${u.realName}"></td>
+                <td th:text="${u.studentNo}"></td>
+                <td><span th:if="${u.role == 'admin'}" class="badge badge-info">管理员</span><span th:if="${u.role == 'user'}" class="badge badge-default">普通用户</span></td>
+                <td th:text="${u.phone}"></td>
+                <td th:text="${u.email}"></td>
+                <td><span th:if="${u.status == 'active'}" class="badge badge-success">正常</span><span th:if="${u.status == 'inactive'}" class="badge badge-danger">已禁用</span></td>
+                <td>
+                    <a th:href="@{/admin/user/edit/{id}(id=${u.userId})}" class="btn btn-sm">编辑</a>
+                    <button th:if="${u.status == 'active'}" class="btn btn-sm btn-warning" th:onclick="'disableUser(' + ${u.userId} + ')'">禁用</button>
+                    <button th:if="${u.status == 'inactive'}" class="btn btn-sm btn-success" th:onclick="'enableUser(' + ${u.userId} + ')'">启用</button>
+                    <button class="btn btn-sm btn-danger" th:onclick="'deleteUser(' + ${u.userId} + ')'">删除</button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <div class="pagination">
+            <a th:if="${pageBean.page > 1}" th:href="@{/admin/users(page=${pageBean.page - 1})}">上一页</a>
+            <span class="disabled" th:if="${pageBean.page <= 1}">上一页</span>
+            <span th:text="'第 ' + ${pageBean.page} + ' / ' + ${pageBean.totalPages} + ' 页'"></span>
+            <span th:text="'共 ' + ${pageBean.total} + ' 条'"></span>
+            <a th:if="${pageBean.page < pageBean.totalPages}" th:href="@{/admin/users(page=${pageBean.page + 1})}">下一页</a>
+            <span class="disabled" th:if="${pageBean.page >= pageBean.totalPages}">下一页</span>
+        </div>
+    </div>
+</div>
+<script src="/js/common.js"></script>
+<script>
+    function disableUser(userId) { if(!confirm('确定禁用该用户？'))return; ajaxPostForm('/admin/user/disable','userId='+userId,function(r){if(r.code===200)location.reload();else alert(r.message);}); }
+    function enableUser(userId) { if(!confirm('确定启用该用户？'))return; ajaxPostForm('/admin/user/enable','userId='+userId,function(r){if(r.code===200)location.reload();else alert(r.message);}); }
+    function deleteUser(userId) { if(!confirm('确定删除该用户？此操作不可恢复！'))return; ajaxPostForm('/admin/user/delete','userId='+userId,function(r){if(r.code===200)location.reload();else alert(r.message);}); }
+</script>
+</body>
+</html>

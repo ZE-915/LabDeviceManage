@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>设备详情 - 实验室设备借用管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="logo">实验室设备借用管理系统</div>
+    <div class="nav-links">
+        <a href="/">首页</a>
+        <a href="/devices" class="active">设备列表</a>
+        <a href="/borrow/apply">借用申请</a>
+        <a href="/borrow/my">我的借用</a>
+        <a href="/history">借用历史</a>
+        <th:block th:if="${user != null and user.role == 'admin'}">
+            <a href="/admin/users">用户管理</a>
+            <a href="/admin/devices">设备管理</a>
+            <a href="/admin/category/list">分类管理</a>
+            <a href="/admin/borrow/pending">借用审核</a>
+            <a href="/admin/borrow/all">全部借用记录</a>
+        </th:block>
+    </div>
+    <div class="user-info">
+        <div class="user-dropdown">
+            <span class="user-dropdown-toggle"><span th:text="${user?.realName}"></span><span th:text="${user?.role == 'admin'} ? '(管理员)' : ''"></span></span>
+            <div class="user-dropdown-menu">
+                <a href="/user/profile">个人资料</a>
+                <a href="/logout">退出登录</a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="card">
+        <div class="card-title">设备详情</div>
+        <div class="detail-row">
+            <div class="detail-label">设备名称</div>
+            <div class="detail-value" th:text="${device.deviceName}"></div>
+        </div>
+        <div class="detail-row">
+            <div class="detail-label">设备型号</div>
+            <div class="detail-value" th:text="${device.deviceModel}"></div>
+        </div>
+        <div class="detail-row">
+            <div class="detail-label">所属分类</div>
+            <div class="detail-value" th:text="${device.categoryName}"></div>
+        </div>
+        <div class="detail-row">
+            <div class="detail-label">存放位置</div>
+            <div class="detail-value" th:text="${device.location}"></div>
+        </div>
+        <div class="detail-row">
+            <div class="detail-label">购入日期</div>
+            <div class="detail-value" th:text="${device.purchaseDate}"></div>
+        </div>
+        <div class="detail-row">
+            <div class="detail-label">设备状态</div>
+            <div class="detail-value">
+                <span th:if="${device.status == 'available'}" class="badge badge-success">可用</span>
+                <span th:if="${device.status == 'borrowed'}" class="badge badge-warning">借用中</span>
+                <span th:if="${device.status == 'maintenance'}" class="badge badge-danger">维护中</span>
+                <span th:if="${device.status == 'retired'}" class="badge badge-default">已退役</span>
+            </div>
+        </div>
+        <div class="detail-row">
+            <div class="detail-label">最长借用天数</div>
+            <div class="detail-value" th:text="${device.maxBorrowDays} + '天'"></div>
+        </div>
+        <div class="mt-16">
+            <a th:if="${device.status == 'available'}" th:href="@{/borrow/apply(deviceId=${device.deviceId})}" class="btn btn-primary">申请借用</a>
+            <a href="/devices" class="btn">返回列表</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

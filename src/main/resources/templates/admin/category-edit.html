@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>编辑分类 - 实验室设备借用管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="logo">实验室设备借用管理系统</div>
+    <div class="nav-links">
+        <a href="/">首页</a>
+        <a href="/devices">设备列表</a>
+        <a href="/borrow/apply">借用申请</a>
+        <a href="/borrow/my">我的借用</a>
+        <a href="/history">借用历史</a>
+        <a href="/admin/users">用户管理</a>
+        <a href="/admin/devices">设备管理</a>
+        <a href="/admin/category/list" class="active">分类管理</a>
+        <a href="/admin/borrow/pending">借用审核</a>
+        <a href="/admin/borrow/all">全部借用记录</a>
+    </div>
+    <div class="user-info">
+        <div class="user-dropdown">
+            <span class="user-dropdown-toggle"><span th:text="${user?.realName}"></span>(管理员)</span>
+            <div class="user-dropdown-menu">
+                <a href="/user/profile">个人资料</a>
+                <a href="/logout">退出登录</a>
+            </div>
+        </div>
+    </div>
+</nav>
+<div class="container">
+    <div class="card">
+        <div class="card-title">编辑分类</div>
+        <div id="msg" class="alert" style="display:none;"></div>
+        <input type="hidden" id="categoryId" th:value="${category.categoryId}">
+        <div class="form-group"><label>分类名称 <span class="required">*</span></label><input type="text" id="categoryName" class="form-control" th:value="${category.categoryName}"></div>
+        <div class="form-group"><label>父分类</label><select id="parentId" class="form-control"><option value="">无（一级分类）</option><option th:each="c : ${allCategories}" th:if="${c.parentId == null and c.categoryId != category.categoryId}" th:value="${c.categoryId}" th:text="${c.categoryName}" th:selected="${c.categoryId == category.parentId}"></option></select></div>
+        <div class="form-group"><label>描述</label><textarea id="description" class="form-control" rows="2" th:text="${category.description}"></textarea></div>
+        <button class="btn btn-primary" onclick="saveCategory()">保存</button>
+        <a href="/admin/category/list" class="btn" style="margin-left:8px;">返回</a>
+    </div>
+</div>
+<script src="/js/common.js"></script>
+<script>
+    function saveCategory(){
+        var data={categoryId:parseInt(document.getElementById('categoryId').value),categoryName:document.getElementById('categoryName').value.trim(),parentId:document.getElementById('parentId').value||null,description:document.getElementById('description').value.trim()};
+        if(!data.categoryName){showMsg('请输入分类名称');return;}
+        ajaxPost('/admin/category/update',data,function(r){var el=document.getElementById('msg');el.textContent=r.message;el.className='alert '+(r.code===200?'alert-success':'alert-error');el.style.display='block';if(r.code===200)setTimeout(function(){location.href='/admin/category/list';},1500);});
+    }
+    function showMsg(m){var el=document.getElementById('msg');el.textContent=m;el.className='alert alert-error';el.style.display='block';setTimeout(function(){el.style.display='none';},3000);}
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>分类管理 - 实验室设备借用管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="logo">实验室设备借用管理系统</div>
+    <div class="nav-links">
+        <a href="/">首页</a>
+        <a href="/devices">设备列表</a>
+        <a href="/borrow/apply">借用申请</a>
+        <a href="/borrow/my">我的借用</a>
+        <a href="/history">借用历史</a>
+        <a href="/admin/users">用户管理</a>
+        <a href="/admin/devices">设备管理</a>
+        <a href="/admin/category/list" class="active">分类管理</a>
+        <a href="/admin/borrow/pending">借用审核</a>
+        <a href="/admin/borrow/all">全部借用记录</a>
+    </div>
+    <div class="user-info">
+        <div class="user-dropdown">
+            <span class="user-dropdown-toggle"><span th:text="${user?.realName}"></span>(管理员)</span>
+            <div class="user-dropdown-menu">
+                <a href="/user/profile">个人资料</a>
+                <a href="/logout">退出登录</a>
+            </div>
+        </div>
+    </div>
+</nav>
+<div class="container">
+    <div class="card">
+        <div class="card-title">添加分类</div>
+        <div id="addMsg" class="alert" style="display:none;"></div>
+        <div class="form-group"><label>分类名称 <span class="required">*</span></label><input type="text" id="categoryName" class="form-control" placeholder="请输入分类名称"></div>
+        <div class="form-group"><label>父分类</label><select id="parentId" class="form-control"><option value="">无（一级分类）</option><option th:each="c : ${allCategories}" th:if="${c.parentId == null}" th:value="${c.categoryId}" th:text="${c.categoryName}"></option></select></div>
+        <div class="form-group"><label>描述</label><textarea id="description" class="form-control" rows="2" placeholder="分类描述"></textarea></div>
+        <button class="btn btn-primary" onclick="addCategory()">添加</button>
+    </div>
+    <div class="card">
+        <div class="card-title">分类列表</div>
+        <table>
+            <thead><tr><th>ID</th><th>分类名称</th><th>父分类</th><th>描述</th><th>操作</th></tr></thead>
+            <tbody>
+            <th:block th:each="cat : ${categories}">
+                <tr>
+                    <td th:text="${cat.categoryId}"></td>
+                    <td th:text="${cat.categoryName}"></td>
+                    <td th:text="${cat.parentName != null} ? ${cat.parentName} : '-'"></td>
+                    <td th:text="${cat.description}"></td>
+                    <td>
+                        <a th:href="@{/admin/category/edit/{id}(id=${cat.categoryId})}" class="btn btn-sm">编辑</a>
+                        <button class="btn btn-sm btn-danger" th:onclick="'deleteCategory(' + ${cat.categoryId} + ')'">删除</button>
+                    </td>
+                </tr>
+                <tr th:each="child : ${cat.children}" th:if="${cat.children != null and cat.children.size() > 0}">
+                    <td th:text="${child.categoryId}"></td>
+                    <td th:text="'　└ ' + ${child.categoryName}"></td>
+                    <td th:text="${cat.categoryName}"></td>
+                    <td th:text="${child.description}"></td>
+                    <td>
+                        <a th:href="@{/admin/category/edit/{id}(id=${child.categoryId})}" class="btn btn-sm">编辑</a>
+                        <button class="btn btn-sm btn-danger" th:onclick="'deleteCategory(' + ${child.categoryId} + ')'">删除</button>
+                    </td>
+                </tr>
+            </th:block>
+            </tbody>
+        </table>
+    </div>
+</div>
+<script src="/js/common.js"></script>
+<script>
+    function addCategory(){
+        var data={categoryName:document.getElementById('categoryName').value.trim(),parentId:document.getElementById('parentId').value||null,description:document.getElementById('description').value.trim()};
+        if(!data.categoryName){showAddMsg('请输入分类名称');return;}
+        ajaxPost('/admin/category/add',data,function(r){if(r.code===200){location.reload();}else{showAddMsg(r.message);}});
+    }
+    function deleteCategory(id){if(!confirm('确定删除该分类？'))return;ajaxPostForm('/admin/category/delete','categoryId='+id,function(r){if(r.code===200)location.reload();else alert(r.message);});}
+    function showAddMsg(m){var el=document.getElementById('addMsg');el.textContent=m;el.className='alert alert-error';el.style.display='block';setTimeout(function(){el.style.display='none';},3000);}
+</script>
+</body>
+</html>

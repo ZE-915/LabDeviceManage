@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>申请详情 - 实验室设备借用管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="logo">实验室设备借用管理系统</div>
+    <div class="nav-links">
+        <a href="/">首页</a>
+        <a href="/devices">设备列表</a>
+        <a href="/borrow/apply">借用申请</a>
+        <a href="/borrow/my" class="active">我的借用</a>
+        <a href="/history">借用历史</a>
+        <th:block th:if="${user != null and user.role == 'admin'}">
+            <a href="/admin/users">用户管理</a>
+            <a href="/admin/devices">设备管理</a>
+            <a href="/admin/category/list">分类管理</a>
+            <a href="/admin/borrow/pending">借用审核</a>
+            <a href="/admin/borrow/all">全部借用记录</a>
+        </th:block>
+    </div>
+    <div class="user-info">
+        <div class="user-dropdown">
+            <span class="user-dropdown-toggle"><span th:text="${user?.realName}"></span><span th:text="${user?.role == 'admin'} ? '(管理员)' : ''"></span></span>
+            <div class="user-dropdown-menu">
+                <a href="/user/profile">个人资料</a>
+                <a href="/logout">退出登录</a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="card">
+        <div class="card-title">申请详情</div>
+        <div th:if="${borrowApply != null}">
+            <div class="detail-row">
+                <div class="detail-label">申请ID</div>
+                <div class="detail-value" th:text="${borrowApply.applyId}"></div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">申请人</div>
+                <div class="detail-value">
+                    <span th:text="${borrowApply.realName}"></span>
+                    <span th:text="'(' + ${borrowApply.userName} + ')'"></span>
+                </div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">设备名称</div>
+                <div class="detail-value" th:text="${borrowApply.deviceName}"></div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">借用开始日期</div>
+                <div class="detail-value" th:text="${borrowApply.startDate}"></div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">借用结束日期</div>
+                <div class="detail-value" th:text="${borrowApply.endDate}"></div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">借用天数</div>
+                <div class="detail-value">
+                    <span th:text="${borrowApply.borrowDays}"></span>天
+                </div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">用途类型</div>
+                <div class="detail-value">
+                    <span th:if="${borrowApply.purposeType == 'course'}">课程实验</span>
+                    <span th:if="${borrowApply.purposeType == 'competition'}">竞赛</span>
+                    <span th:if="${borrowApply.purposeType == 'research'}">科研</span>
+                    <span th:if="${borrowApply.purposeType == 'other'}">其他</span>
+                </div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">用途说明</div>
+                <div class="detail-value">
+                    <span th:text="${borrowApply.purposeNote}"></span>
+                    <span th:if="${borrowApply.purposeNote == null}">-</span>
+                </div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">申请状态</div>
+                <div class="detail-value">
+                    <span th:if="${borrowApply.status == 'pending'}" class="badge badge-warning">待审核</span>
+                    <span th:if="${borrowApply.status == 'approved'}" class="badge badge-info">已批准</span>
+                    <span th:if="${borrowApply.status == 'rejected'}" class="badge badge-danger">已驳回</span>
+                    <span th:if="${borrowApply.status == 'borrowed'}" class="badge badge-info">借用中</span>
+                    <span th:if="${borrowApply.status == 'returned'}" class="badge badge-success">已归还</span>
+                    <span th:if="${borrowApply.status == 'cancelled'}" class="badge badge-default">已取消</span>
+                </div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">申请时间</div>
+                <div class="detail-value" th:text="${#temporals.format(borrowApply.applyDate, 'yyyy-MM-dd HH:mm:ss')}"></div>
+            </div>
+            <div class="detail-row" th:if="${borrowApply.auditUserName != null}">
+                <div class="detail-label">审核人</div>
+                <div class="detail-value" th:text="${borrowApply.auditUserName}"></div>
+            </div>
+            <div class="detail-row" th:if="${borrowApply.auditTime != null}">
+                <div class="detail-label">审核时间</div>
+                <div class="detail-value" th:text="${#temporals.format(borrowApply.auditTime, 'yyyy-MM-dd HH:mm:ss')}"></div>
+            </div>
+            <div class="detail-row" th:if="${borrowApply.status == 'rejected' and borrowApply.auditNote != null}">
+                <div class="detail-label">驳回原因</div>
+                <div class="detail-value" style="color: #ff4d4f;" th:text="${borrowApply.auditNote}"></div>
+            </div>
+            <div class="detail-row" th:if="${borrowApply.status != 'rejected' and borrowApply.auditNote != null}">
+                <div class="detail-label">审核备注</div>
+                <div class="detail-value" th:text="${borrowApply.auditNote}"></div>
+            </div>
+            <div class="detail-row" th:if="${borrowApply.actualBorrowTime != null}">
+                <div class="detail-label">实际借出时间</div>
+                <div class="detail-value" th:text="${#temporals.format(borrowApply.actualBorrowTime, 'yyyy-MM-dd HH:mm:ss')}"></div>
+            </div>
+            <div class="detail-row" th:if="${borrowApply.actualReturnTime != null}">
+                <div class="detail-label">实际归还时间</div>
+                <div class="detail-value" th:text="${#temporals.format(borrowApply.actualReturnTime, 'yyyy-MM-dd HH:mm:ss')}"></div>
+            </div>
+            <div class="detail-row" th:if="${borrowApply.returnNote != null}">
+                <div class="detail-label">归还备注</div>
+                <div class="detail-value" th:text="${borrowApply.returnNote}"></div>
+            </div>
+        </div>
+        <div th:if="${borrowApply == null}">
+            <div class="alert alert-error">未找到该申请信息</div>
+        </div>
+        <div class="mt-16">
+            <a href="javascript:history.back()" class="btn">返回</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

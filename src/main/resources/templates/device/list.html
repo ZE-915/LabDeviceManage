@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>设备列表 - 实验室设备借用管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="logo">实验室设备借用管理系统</div>
+    <div class="nav-links">
+        <a href="/">首页</a>
+        <a href="/devices" class="active">设备列表</a>
+        <a href="/borrow/apply">借用申请</a>
+        <a href="/borrow/my">我的借用</a>
+        <a href="/history">借用历史</a>
+        <th:block th:if="${user != null and user.role == 'admin'}">
+            <a href="/admin/users">用户管理</a>
+            <a href="/admin/devices">设备管理</a>
+            <a href="/admin/category/list">分类管理</a>
+            <a href="/admin/borrow/pending">借用审核</a>
+            <a href="/admin/borrow/all">全部借用记录</a>
+        </th:block>
+    </div>
+    <div class="user-info">
+        <div class="user-dropdown">
+            <span class="user-dropdown-toggle"><span th:text="${user?.realName}"></span><span th:text="${user?.role == 'admin'} ? '(管理员)' : ''"></span></span>
+            <div class="user-dropdown-menu">
+                <a href="/user/profile">个人资料</a>
+                <a href="/logout">退出登录</a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="card">
+        <div class="card-title">设备列表</div>
+        <div class="form-group" style="display:flex;gap:12px;align-items:flex-end;">
+            <div>
+                <label>按分类筛选</label>
+                <select id="categoryFilter" class="form-control" onchange="filterByCategory()">
+                    <option value="">全部分类</option>
+                    <th:block th:each="cat : ${categories}">
+                        <option th:value="${cat.categoryId}" th:text="${cat.categoryName}" th:selected="${cat.categoryId == selectedCategoryId}"></option>
+                        <th:block th:each="child : ${cat.children}">
+                            <option th:value="${child.categoryId}" th:text="'　└ ' + ${child.categoryName}" th:selected="${child.categoryId == selectedCategoryId}"></option>
+                        </th:block>
+                    </th:block>
+                </select>
+            </div>
+        </div>
+        <table>
+            <thead>
+            <tr>
+                <th>设备名称</th>
+                <th>设备型号</th>
+                <th>所属分类</th>
+                <th>存放位置</th>
+                <th>状态</th>
+                <th>最长借用天数</th>
+                <th>操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="device : ${pageBean.data}">
+                <td th:text="${device.deviceName}"></td>
+                <td th:text="${device.deviceModel}"></td>
+                <td th:text="${device.categoryName}"></td>
+                <td th:text="${device.location}"></td>
+                <td>
+                    <span th:if="${device.status == 'available'}" class="badge badge-success">可用</span>
+                    <span th:if="${device.status == 'borrowed'}" class="badge badge-warning">借用中</span>
+                    <span th:if="${device.status == 'maintenance'}" class="badge badge-danger">维护中</span>
+                    <span th:if="${device.status == 'retired'}" class="badge badge-default">已退役</span>
+                </td>
+                <td th:text="${device.maxBorrowDays} + '天'"></td>
+                <td>
+                    <a th:href="@{/device/detail/{id}(id=${device.deviceId})}" class="btn btn-sm">详情</a>
+                    <a th:if="${device.status == 'available'}" th:href="@{/borrow/apply(deviceId=${device.deviceId})}" class="btn btn-sm btn-primary">申请借用</a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <div class="pagination">
+            <a th:if="${pageBean.page > 1}" th:href="@{/devices(page=${pageBean.page - 1},categoryId=${selectedCategoryId})}">上一页</a>
+            <span class="disabled" th:if="${pageBean.page <= 1}">上一页</span>
+            <span th:text="'第 ' + ${pageBean.page} + ' / ' + ${pageBean.totalPages} + ' 页'"></span>
+            <span th:text="'共 ' + ${pageBean.total} + ' 条'"></span>
+            <a th:if="${pageBean.page < pageBean.totalPages}" th:href="@{/devices(page=${pageBean.page + 1},categoryId=${selectedCategoryId})}">下一页</a>
+            <span class="disabled" th:if="${pageBean.page >= pageBean.totalPages}">下一页</span>
+        </div>
+    </div>
+</div>
+<script>
+    function filterByCategory() {
+        var categoryId = document.getElementById('categoryFilter').value;
+        window.location.href = '/devices' + (categoryId ? '?categoryId=' + categoryId : '');
+    }
+</script>
+</body>
+</html>

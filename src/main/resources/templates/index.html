@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>首页 - 实验室设备借用管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="logo">实验室设备借用管理系统</div>
+    <div class="nav-links">
+        <a href="/" class="active">首页</a>
+        <a href="/devices">设备列表</a>
+        <a href="/borrow/apply">借用申请</a>
+        <a href="/borrow/my">我的借用</a>
+        <a href="/history">借用历史</a>
+        <th:block th:if="${user != null and user.role == 'admin'}">
+            <a href="/admin/users">用户管理</a>
+            <a href="/admin/devices">设备管理</a>
+            <a href="/admin/category/list">分类管理</a>
+            <a href="/admin/borrow/pending">借用审核</a>
+            <a href="/admin/borrow/all">全部借用记录</a>
+        </th:block>
+    </div>
+    <div class="user-info">
+        <div class="user-dropdown">
+            <span class="user-dropdown-toggle"><span th:text="${user?.realName}"></span><span th:text="${user?.role == 'admin'} ? '(管理员)' : '(用户)'"></span></span>
+            <div class="user-dropdown-menu">
+                <a href="/user/profile">个人资料</a>
+                <a href="/logout">退出登录</a>
+            </div>
+        </div>
+    </div>
+</nav>
+<div class="container">
+    <div class="stats" th:if="${user != null and user.role == 'admin'}">
+        <div class="stat-card">
+            <div class="stat-value" th:text="${pendingCount}">0</div>
+            <div class="stat-label">待审批申请数</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" th:text="${borrowedCount}">0</div>
+            <div class="stat-label">借出中设备数</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" th:text="${todayCount}">0</div>
+            <div class="stat-label">今日新增申请数</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" th:text="${deviceTotal}">0</div>
+            <div class="stat-label">设备总数</div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-title">欢迎使用实验室设备借用管理系统</div>
+        <p>本系统提供实验室设备的借用管理功能，包括设备浏览、借用申请、审批流程、借用历史查询等。</p>
+        <div class="mt-16">
+            <a href="/devices" class="btn btn-primary">浏览设备</a>
+            <a href="/borrow/apply" class="btn" style="margin-left:8px;">申请借用</a>
+            <th:block th:if="${user != null and user.role == 'admin'}">
+                <a href="/admin/borrow/pending" class="btn btn-warning" style="margin-left:8px;">审核申请</a>
+            </th:block>
+        </div>
+    </div>
+    <div class="card" th:if="${user != null and user.role == 'admin'}">
+        <div class="card-title">快捷操作</div>
+        <div class="actions">
+            <a href="/admin/device/add" class="btn btn-success">添加设备</a>
+            <a href="/admin/category/list" class="btn">管理分类</a>
+            <a href="/admin/borrow/all" class="btn">全部借用记录</a>
+            <a href="/admin/users" class="btn">用户管理</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>
