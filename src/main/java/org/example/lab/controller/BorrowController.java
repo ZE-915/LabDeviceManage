@@ -1,6 +1,5 @@
 package org.example.lab.controller;
 
-import org.example.lab.common.PageBean;
 import org.example.lab.common.Result;
 import org.example.lab.entity.BorrowApply;
 import org.example.lab.entity.Device;
