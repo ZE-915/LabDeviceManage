@@ -15,12 +15,14 @@
         <a href="/borrow/apply">借用申请</a>
         <a href="/borrow/my">我的借用</a>
         <a href="/history">借用历史</a>
+        <a href="/violation/my">我的违规</a>
         <th:block th:if="${user != null and user.role == 'admin'}">
             <a href="/admin/users">用户管理</a>
             <a href="/admin/devices">设备管理</a>
             <a href="/admin/category/list">分类管理</a>
             <a href="/admin/borrow/pending">借用审核</a>
             <a href="/admin/borrow/all">全部借用记录</a>
+            <a href="/admin/violation/list">违规管理</a>
         </th:block>
     </div>
     <div class="user-info">
@@ -34,6 +36,10 @@
     </div>
 </nav>
 <div class="container">
+    <div class="alert alert-warning" th:if="${myUntreatedViolationCount != null and myUntreatedViolationCount > 0}">
+        您有 <strong th:text="${myUntreatedViolationCount}"></strong> 条未处理的违规记录，请尽快联系管理员处理。在违规记录处理完毕前，您将无法提交新的借用申请。
+        <a href="/violation/my" style="margin-left:8px;">查看详情</a>
+    </div>
     <div class="stats" th:if="${user != null and user.role == 'admin'}">
         <div class="stat-card">
             <div class="stat-value" th:text="${pendingCount}">0</div>
@@ -51,6 +57,10 @@
             <div class="stat-value" th:text="${deviceTotal}">0</div>
             <div class="stat-label">设备总数</div>
         </div>
+        <div class="stat-card">
+            <div class="stat-value" style="color:#ff4d4f;" th:text="${violationUntreatedCount}">0</div>
+            <div class="stat-label">未处理违规数</div>
+        </div>
     </div>
     <div class="card">
         <div class="card-title">欢迎使用实验室设备借用管理系统</div>
@@ -60,6 +70,7 @@
             <a href="/borrow/apply" class="btn" style="margin-left:8px;">申请借用</a>
             <th:block th:if="${user != null and user.role == 'admin'}">
                 <a href="/admin/borrow/pending" class="btn btn-warning" style="margin-left:8px;">审核申请</a>
+                <a href="/admin/violation/list" class="btn btn-danger" style="margin-left:8px;">违规管理</a>
             </th:block>
         </div>
     </div>
@@ -70,6 +81,7 @@
             <a href="/admin/category/list" class="btn">管理分类</a>
             <a href="/admin/borrow/all" class="btn">全部借用记录</a>
             <a href="/admin/users" class="btn">用户管理</a>
+            <a href="/admin/violation/list" class="btn btn-danger">违规管理</a>
         </div>
     </div>
 </div>

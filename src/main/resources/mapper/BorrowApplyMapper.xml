@@ -152,4 +152,18 @@
         AND start_date &lt; #{endDate}
         AND end_date &gt; #{startDate}
     </select>
+
+    <select id="selectDeviceUsageStats" resultMap="BaseResultMap">
+        SELECT ba.*, u.username as user_name, u.real_name,
+               d.device_name, au.username as audit_user_name
+        FROM borrow_apply ba
+        LEFT JOIN user u ON ba.user_id = u.user_id
+        LEFT JOIN device d ON ba.device_id = d.device_id
+        LEFT JOIN user au ON ba.audit_user_id = au.user_id
+        WHERE ba.device_id = #{deviceId}
+        AND ba.status IN ('borrowed', 'returned')
+        AND ba.start_date &lt;= #{endDate}
+        AND ba.end_date &gt;= #{startDate}
+        ORDER BY ba.start_date ASC
+    </select>
 </mapper>

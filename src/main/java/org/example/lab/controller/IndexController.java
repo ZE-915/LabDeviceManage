@@ -5,6 +5,7 @@ import org.example.lab.entity.User;
 import org.example.lab.service.BorrowApplyService;
 import org.example.lab.service.DeviceService;
 import org.example.lab.service.UserService;
+import org.example.lab.service.ViolationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -22,6 +23,9 @@ public class IndexController {
     @Autowired
     private BorrowApplyService borrowApplyService;
 
+    @Autowired
+    private ViolationService violationService;
+
     @GetMapping("/")
     public String index(Model model) {
         User currentUser = userService.getCurrentUser();
@@ -31,6 +35,10 @@ public class IndexController {
             model.addAttribute("borrowedCount", borrowApplyService.getBorrowedCount());
             model.addAttribute("todayCount", borrowApplyService.getTodayCount());
             model.addAttribute("deviceTotal", deviceService.getDevicesByPage(1, 1).getTotal());
+            model.addAttribute("violationUntreatedCount", violationService.getViolationsByStatus("untreated", 1, 1).getTotal());
+        }
+        if (currentUser != null && "user".equals(currentUser.getRole())) {
+            model.addAttribute("myUntreatedViolationCount", violationService.getUntreatedCountByUserId(currentUser.getUserId()));
         }
         return "index";
     }

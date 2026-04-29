@@ -1,8 +1,8 @@
-# 实验室设备借用管理系统 v2.0
+# 实验室设备借用管理系统 v3.0
 
 ## 项目简介
 
-本系统是一个基于 Spring Boot 的实验室设备借用管理系统，提供设备浏览、借用申请、审批流程、借用历史查询等功能。系统分为普通用户和管理员两种角色，支持完整的借用申请→审批→借出→归还工作流。
+本系统是一个基于 Spring Boot 的实验室设备借用管理系统，提供设备浏览、借用申请、审批流程、借用历史查询、超时违规管理等功能。系统分为普通用户和管理员两种角色，支持完整的借用申请→审批→借出→归还工作流，并具备超时自动检测与违规记录管理功能。
 
 ## 技术栈
 
@@ -15,105 +15,105 @@
 | Maven | 3.6+ | 项目构建 |
 | JDK | 1.8 | Java 运行环境 |
 
-## 项目结构
+## v3.0 新增功能
+
+### 1. 超时自动检测模块
+
+- 定时任务每天凌晨1:00自动检测所有状态为borrowed的借用记录
+- 自动识别超时未归还设备并创建违规记录
+- 同一借用记录不重复创建违规记录（通过borrow_record_id唯一约束保障）
+
+### 2. 违规记录管理模块
+
+**管理员功能：**
+- 查看所有违规记录列表（分页）
+- 按用户/设备/状态筛选违规记录
+- 查看违规详情（关联借用记录信息、当前实时超时天数）
+- 处理违规（填写处理备注，记录处理人ID和处理时间）
+- 违规统计：各用户违规次数排行、设备被超时次数排行
+- 设备使用率统计：查询指定设备在某时间段内的借用天数占比
+
+**用户功能：**
+- 查看自己的违规记录列表
+- 查看违规次数统计（总次数、未处理、已处理）
+- 查看违规详情
+
+### 3. 权限影响模块
+
+- 有未处理(untreated)违规记录的用户禁止发起新的借用申请
+- 违规记录处理(processed)后恢复正常借用权限
+- 申请时实时校验并给出明确提示
+
+### 4. 归还违规联动（采用方案B）
+
+- 管理员确认归还时自动检测是否超时
+- 超时归还自动创建或更新违规记录
+- 保证归还完成后设备状态正确变为available
+
+### 5. 违规通知与提醒
+
+- 用户登录后，若有未处理违规记录，页面顶部显示警告提示
+- 首页看板显示未处理违规数和超时未还设备数
+
+## 项目结构（v3.0新增/修改部分）
 
 ```
 lab/
-├── pom.xml
+├── 创建表.sql                          # 新增violation表及测试数据
 ├── src/main/java/org/example/lab/
-│   ├── LabApplication.java              # 启动类
-│   ├── common/
-│   │   ├── Result.java                  # 统一返回格式
-│   │   └── PageBean.java                # 分页封装
-│   ├── config/
-│   │   └── WebConfig.java               # Web配置（拦截器注册）
+│   ├── LabApplication.java             # 新增@EnableScheduling注解
 │   ├── controller/
-│   │   ├── IndexController.java         # 首页/借用历史
-│   │   ├── UserController.java          # 用户登录/注册/个人资料
-│   │   ├── DeviceController.java        # 设备浏览
-│   │   ├── CategoryController.java      # 分类管理
-│   │   └── BorrowController.java        # 借用申请/审批
+│   │   ├── ViolationController.java    # 【新增】违规管理控制器
+│   │   ├── BorrowController.java       # 【修改】详情页添加违规数据
+│   │   └── IndexController.java        # 【修改】首页添加违规看板数据
 │   ├── entity/
-│   │   ├── User.java                    # 用户实体
-│   │   ├── Device.java                  # 设备实体
-│   │   ├── Category.java                # 分类实体
-│   │   └── BorrowApply.java             # 借用申请实体
-│   ├── exception/
-│   │   ├── BizException.java            # 业务异常
-│   │   └── GlobalExceptionHandler.java  # 全局异常处理
-│   ├── interceptor/
-│   │   └── LoginInterceptor.java        # 登录拦截器
+│   │   └── Violation.java              # 【新增】违规记录实体类
 │   ├── mapper/
-│   │   ├── UserMapper.java
-│   │   ├── DeviceMapper.java
-│   │   ├── CategoryMapper.java
-│   │   └── BorrowApplyMapper.java
-│   └── service/
-│       ├── UserService.java
-│       ├── DeviceService.java
-│       ├── CategoryService.java
-│       ├── BorrowApplyService.java
-│       └── impl/                        # 实现类
+│   │   ├── ViolationMapper.java        # 【新增】违规记录Mapper
+│   │   └── BorrowApplyMapper.java      # 【修改】新增设备使用率查询
+│   ├── service/
+│   │   ├── ViolationService.java       # 【新增】违规服务接口
+│   │   └── impl/
+│   │       ├── ViolationServiceImpl.java  # 【新增】违规服务实现
+│   │       └── BorrowApplyServiceImpl.java # 【修改】集成违规校验和联动
+│   └── task/
+│       └── TimeoutCheckTask.java       # 【新增】超时检测定时任务
 ├── src/main/resources/
-│   ├── application.yml                  # 配置文件
-│   ├── mapper/*.xml                     # MyBatis映射文件
-│   ├── static/
-│   │   ├── css/style.css
-│   │   └── js/common.js
+│   ├── mapper/
+│   │   ├── ViolationMapper.xml         # 【新增】违规记录SQL映射
+│   │   └── BorrowApplyMapper.xml       # 【修改】新增设备使用率SQL
 │   └── templates/
-│       ├── index.html                   # 首页
-│       ├── login.html                   # 登录页
-│       ├── register.html                # 注册页
-│       ├── devices.html                 # 设备列表
-│       ├── borrow/
-│       │   ├── apply.html               # 借用申请
-│       │   ├── my.html                  # 我的借用
-│       │   ├── detail.html              # 申请详情
-│       │   └── history.html             # 借用历史
-│       ├── user/
-│       │   └── profile.html             # 个人资料
-│       └── admin/
-│           ├── users.html               # 用户管理
-│           ├── devices.html             # 设备管理
-│           ├── device-add.html          # 添加设备
-│           ├── category.html            # 分类管理
-│           ├── borrow-pending.html      # 待审批列表
-│           └── borrow-all.html          # 全部借用记录
+│       ├── index.html                  # 【修改】添加违规提示和看板
+│       ├── violation/
+│       │   ├── my.html                 # 【新增】我的违规记录页面
+│       │   └── detail.html             # 【新增】违规详情页面
+│       ├── admin/
+│       │   ├── violation-list.html     # 【新增】违规记录管理页面
+│       │   ├── violation-stats.html    # 【新增】违规统计页面
+│       │   ├── device-usage.html       # 【新增】设备使用率统计页面
+│       │   └── *.html                  # 【修改】所有admin页面添加"我的违规"导航
+│       └── borrow/detail.html          # 【修改】显示关联违规信息
+└── 设计文档.md                          # 【修改】更新为v3.0设计文档
 ```
 
 ## 数据库配置
 
 数据库名：`equipment`，端口：`3308`，用户名/密码：`root/root`
 
-建表 SQL 见项目根目录的 `创建表.sql` 文件，包含以下表：
-
-| 表名 | 说明 |
-|------|------|
-| user | 用户表（v1.0 复用） |
-| device | 设备表（v1.0 复用） |
-| category | 分类表（v1.0 复用） |
-| borrow_apply | 借用申请表（v2.0 新增） |
-
-### borrow_apply 表结构（v2.0新增）
+### violation 违规记录表（v3.0新增）
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
-| apply_id | INT | 主键自增 |
-| user_id | INT | 申请人ID，外键 |
-| device_id | INT | 设备ID，外键 |
-| apply_date | DATETIME | 申请时间，系统自动记录 |
-| start_date | DATE | 计划借用开始日期 |
-| end_date | DATE | 计划归还日期 |
-| borrow_days | INT | 借用天数（计算列，数据库自动计算） |
-| purpose_type | VARCHAR(20) | 用途类型：course/research/competition/other |
-| purpose_note | VARCHAR(500) | 用途说明（other时必填） |
-| status | VARCHAR(20) | 状态：pending/approved/rejected/borrowed/returned/cancelled |
-| audit_user_id | INT | 审批人ID |
-| audit_time | DATETIME | 审批时间 |
-| audit_note | VARCHAR(500) | 审批备注（驳回时必填） |
-| actual_borrow_time | DATETIME | 实际借出时间 |
-| actual_return_time | DATETIME | 实际归还时间 |
-| return_note | VARCHAR(500) | 归还备注（必填） |
+| violation_id | INT | 主键自增 |
+| user_id | INT | 违规用户ID，外键 |
+| device_id | INT | 违规设备ID，外键 |
+| borrow_record_id | INT | 关联借用记录ID，外键，唯一约束 |
+| violation_start_date | DATE | 违规开始日期（计划归还日期次日） |
+| violation_days | INT | 违规天数（首次检测时的快照值） |
+| status | VARCHAR(20) | 状态：untreated/processed |
+| process_date | DATETIME | 处理时间 |
+| process_user_id | INT | 处理人ID，外键 |
+| process_note | VARCHAR(500) | 处理备注 |
 
 ## 快速开始
 
@@ -158,22 +158,26 @@ mvn spring-boot:run
 ### 普通用户功能
 
 - 浏览设备列表，查看设备详情
-- 提交借用申请（选择设备、时间段、用途类型和说明）
+- 提交借用申请（有未处理违规时禁止申请）
 - 查看我的借用申请列表
 - 取消待审核的申请
 - 查看借用历史
+- 查看我的违规记录和统计
 - 个人资料管理
 
 ### 管理员功能
 
 - 包含普通用户所有功能
-- 用户管理（查看、删除）
+- 用户管理（查看、编辑、禁用、删除）
 - 设备管理（增删改查）
 - 分类管理（增删改查）
 - 借用审批（批准/驳回）
 - 确认借出/确认归还
 - 查看全部借用记录
-- 工作台统计（待审批数、借出中数、今日新增数、设备总数）
+- 违规记录管理（列表、筛选、详情、处理）
+- 违规统计（用户排行、设备排行）
+- 设备使用率统计
+- 工作台统计（待审批数、借出中数、今日新增数、设备总数、未处理违规数、超时未还数）
 
 ### 借用申请状态流转
 
@@ -183,24 +187,27 @@ mvn spring-boot:run
 已取消(cancelled)    已驳回(rejected)
 ```
 
-### 时间冲突检测
+### 违规记录状态流转
 
-系统在以下两个环节进行时间冲突检测：
+```
+未处理(untreated) → 已处理(processed)
+```
 
-1. **申请时**：检测同一设备在所选时间段内是否已有状态为 pending/approved/borrowed 的申请
-2. **审批时**：再次检测同一设备在所选时间段内是否已有状态为 approved/borrowed 的申请
+## 业务联动规则说明
 
-冲突判断条件：`start_date < 已有申请的end_date AND end_date > 已有申请的start_date`
+本项目采用**方案B**：允许直接归还，归还后自动处理违规记录。
 
-### borrow_days 数据库计算
+**选择原因：**
+1. 提高管理员操作效率，无需强制先处理违规再归还
+2. 设备归还是更紧急的操作，不应被违规处理流程阻塞
+3. 系统自动更新违规天数为实际超时天数，数据更准确
+4. 违规记录保留，用户仍需联系管理员完成最终处理
 
-借用天数由数据库计算列自动计算：`DATEDIFF(end_date, start_date)`，插入时无需指定。
+## 注意事项
 
-### 审批日志记录
-
-所有审批操作（批准、驳回、确认借出、确认归还）均通过控制台日志记录，包含：
-- 申请ID
-- 审批人ID
-- 操作时间
-- 操作结果
-- 相关备注（驳回原因/归还备注）
+1. **密码加密**：密码使用MD5加密存储
+2. **Session管理**：登录后使用Session存储用户信息
+3. **违规权限校验**：有未处理违规记录时禁止提交新借用申请
+4. **超时自动检测**：定时任务每天凌晨1:00执行
+5. **违规天数**：violation_days存快照值，页面展示实时计算当前超时天数
+6. **事务管理**：归还+违规更新在同一事务中保证数据一致性

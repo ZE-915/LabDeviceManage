@@ -119,3 +119,33 @@ INSERT INTO borrow_apply (user_id, device_id, start_date, end_date, purpose_type
 (9, 8, '2023-08-01', '2023-08-05', 'other', 'Testing sensor for environment monitoring', 'pending'),
 (10, 9, '2023-08-15', '2023-08-22', 'course', NULL, 'pending'),
 (2, 10, '2023-09-01', '2023-09-10', 'research', NULL, 'pending');
+
+
+-- v3.0
+
+-- 创建违规记录表
+CREATE TABLE violation (
+    violation_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    device_id INT NOT NULL,
+    borrow_record_id INT NOT NULL UNIQUE,
+    violation_start_date DATE NOT NULL,
+    violation_days INT NOT NULL,
+    status VARCHAR(20) NOT NULL CHECK(status IN ('untreated', 'processed')),
+    process_date DATETIME,
+    process_user_id INT,
+    process_note VARCHAR(500),
+    CONSTRAINT FK_violation_user FOREIGN KEY (user_id) REFERENCES user(user_id),
+    CONSTRAINT FK_violation_device FOREIGN KEY (device_id) REFERENCES device(device_id),
+    CONSTRAINT FK_violation_borrow FOREIGN KEY (borrow_record_id) REFERENCES borrow_apply(apply_id)
+);
+
+-- 插入违规记录测试数据
+INSERT INTO violation (user_id, device_id, borrow_record_id, violation_start_date, violation_days, status, process_date, process_user_id, process_note) VALUES
+(2, 10, 10, '2023-09-11', 5, 'processed', '2023-09-20 10:00:00', 1, '已归还设备，超时5天，给予警告'),
+(4, 3, 3, '2023-06-09', 3, 'processed', '2023-06-15 14:30:00', 1, '设备已归还，超时3天'),
+(5, 4, 4, '2023-06-13', 7, 'untreated', NULL, NULL, NULL),
+(7, 6, 6, '2023-07-18', 2, 'processed', '2023-07-25 09:00:00', 1, '超时2天，已批评教育'),
+(8, 7, 7, '2023-07-31', 10, 'untreated', NULL, NULL, NULL),
+(9, 8, 8, '2023-08-06', 4, 'untreated', NULL, NULL, NULL),
+(10, 9, 9, '2023-08-23', 6, 'processed', '2023-08-30 11:00:00', 1, '超时6天，设备完好归还');

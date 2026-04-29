@@ -5,10 +5,12 @@ import org.example.lab.common.Result;
 import org.example.lab.entity.BorrowApply;
 import org.example.lab.entity.Device;
 import org.example.lab.entity.User;
+import org.example.lab.entity.Violation;
 import org.example.lab.service.BorrowApplyService;
 import org.example.lab.service.CategoryService;
 import org.example.lab.service.DeviceService;
 import org.example.lab.service.UserService;
+import org.example.lab.service.ViolationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -28,6 +30,9 @@ public class BorrowController {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private ViolationService violationService;
 
     @GetMapping("/borrow/apply")
     public String applyPage(@RequestParam(required = false) Integer deviceId, Model model) {
@@ -72,6 +77,8 @@ public class BorrowController {
         BorrowApply apply = borrowApplyService.getById(applyId);
         model.addAttribute("borrowApply", apply);
         model.addAttribute("user", userService.getCurrentUser());
+        Violation violation = violationService.getViolationByBorrowRecordId(applyId);
+        model.addAttribute("violation", violation);
         return "borrow/detail";
     }
 

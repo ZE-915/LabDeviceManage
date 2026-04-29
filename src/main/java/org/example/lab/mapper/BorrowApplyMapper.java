@@ -41,4 +41,8 @@ public interface BorrowApplyMapper {
                                          @Param("startDate") LocalDate startDate,
                                          @Param("endDate") LocalDate endDate,
                                          @Param("excludeApplyId") Integer excludeApplyId);
+
+    List<BorrowApply> selectDeviceUsageStats(@Param("deviceId") Integer deviceId,
+                                              @Param("startDate") LocalDate startDate,
+                                              @Param("endDate") LocalDate endDate);
 }

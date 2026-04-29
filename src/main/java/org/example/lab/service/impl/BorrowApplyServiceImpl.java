@@ -3,10 +3,12 @@ package org.example.lab.service.impl;
 import org.example.lab.common.PageBean;
 import org.example.lab.entity.BorrowApply;
 import org.example.lab.entity.Device;
+import org.example.lab.entity.Violation;
 import org.example.lab.exception.BizException;
 import org.example.lab.mapper.BorrowApplyMapper;
 import org.example.lab.mapper.DeviceMapper;
 import org.example.lab.service.BorrowApplyService;
+import org.example.lab.service.ViolationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,11 +31,18 @@ public class BorrowApplyServiceImpl implements BorrowApplyService {
     @Autowired
     private DeviceMapper deviceMapper;
 
+    @Autowired
+    private ViolationService violationService;
+
     @Override
     @Transactional
     public void apply(BorrowApply apply) {
         if (apply.getUserId() == null) {
             throw new BizException("请先登录");
+        }
+        Integer untreatedCount = violationService.getUntreatedCountByUserId(apply.getUserId());
+        if (untreatedCount > 0) {
+            throw new BizException("您有" + untreatedCount + "条未处理的违规记录，暂时无法提交新的借用申请，请先联系管理员处理违规记录");
         }
         if (apply.getDeviceId() == null) {
             throw new BizException("请选择借用设备");
@@ -223,6 +232,24 @@ public class BorrowApplyServiceImpl implements BorrowApplyService {
         if (device != null) {
             device.setStatus("available");
             deviceMapper.update(device);
+        }
+        LocalDate today = LocalDate.now();
+        if (apply.getEndDate() != null && today.isAfter(apply.getEndDate())) {
+            Violation existing = violationService.getViolationByBorrowRecordId(applyId);
+            if (existing == null) {
+                long overdueDays = ChronoUnit.DAYS.between(apply.getEndDate(), today);
+                Violation violation = new Violation();
+                violation.setUserId(apply.getUserId());
+                violation.setDeviceId(apply.getDeviceId());
+                violation.setBorrowRecordId(applyId);
+                violation.setViolationStartDate(apply.getEndDate().plusDays(1));
+                violation.setViolationDays((int) overdueDays);
+                violationService.createViolation(violation);
+                logger.info("归还时自动创建违规记录 - 申请ID:{}, 超时天数:{}", applyId, overdueDays);
+            } else {
+                violationService.updateViolationDaysOnReturn(applyId);
+                logger.info("归还时更新违规天数 - 申请ID:{}", applyId);
+            }
         }
         logger.info("设备归还确认成功 - 申请ID:{}, 审批人ID:{}, 操作时间:{}, 操作结果:已归还, 归还备注:{}", 
                 applyId, auditUserId, LocalDateTime.now(), returnNote);
